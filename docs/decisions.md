@@ -1,0 +1,19 @@
+# Trad Journal — journal des décisions
+
+Une ligne par choix tranché par l'utilisateur : la date, le quoi, le pourquoi. Le plus récent en bas.
+Reconstitué le 29 nov. 2026 à partir du code et de l'historique : à compléter ou corriger au fil de l'eau.
+
+## Produit
+- 25 nov. 2026 — Journal de trading en app web installable (PWA), utilisable hors ligne sur ordinateur et téléphone.
+- 25 nov. 2026 — Données stockées uniquement sur l'appareil (IndexedDB), sans compte ni serveur ; sauvegarde par export/import JSON (captures incluses) et export CSV.
+- 25 nov. 2026 — Saisie rapide d'un trade en une ligne, détail du trade (captures, raisons, émotions, erreurs, respect du plan), leçons liées aux trades, statistiques complètes.
+- 25 nov. 2026 — Frais en pourcentage ; valeur du point et frais retenus par symbole, avec préréglages pour les futures.
+- 25 nov. 2026 — Symboles classés par catégorie (crypto, actions, indices, futures, autre) ; saisie mobile au clavier.
+
+## Design
+- 25 nov. 2026 — Après une refonte « terminal premium », choix final d'un thème sobre et stoïque : graphite, ivoire, titres en serif, sans dégradés, sans néons ni esthétique « crypto ».
+
+## Technique et organisation
+- 25 nov. 2026 — Hébergement gratuit sur GitHub Pages (dépôt public), déploiement automatique après tests et build.
+- 29 nov. 2026 — Branche principale renommée `main` (elle portait le nom automatique d'une session Claude).
+- 29 nov. 2026 — Journal des décisions tenu dans ce fichier, pour que Claude Code y ait accès.

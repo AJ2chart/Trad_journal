@@ -2,12 +2,25 @@
 
 Journal de trading en PWA (React + TypeScript), hors ligne, données stockées localement dans IndexedDB.
 
-## Préférences de l'utilisateur
+<!-- DÉBUT bloc commun « Façon de travailler » — identique dans Gleamvault, Carnet d'aube et Trad Journal : le modifier partout à la fois -->
+## Façon de travailler (demandée par l'utilisateur, valable sur tous ses projets)
+- Répondre en français, simplement : l'utilisateur n'est pas développeur. Interface, commentaires et messages de commit en français.
+- **Au début de chaque réponse, donner le temps estimé** pour traiter la demande (mise à jour, build, Contrôle béton…).
+- **Ne jamais lancer une commande sans l'avoir expliquée avant en mots simples** (ce qu'elle fait, sur quoi, si elle modifie quelque chose). Pas de commandes « au pif ».
+- **Ne jamais publier sans l'accord explicite de l'utilisateur** : pas de `git push` sur la branche principale, de PR fusionnée ni de nouvelle version sans son « oui ».
+- D'autres sessions Claude modifient aussi le dépôt : toujours `git pull` avant de travailler.
+- Les tests vont dans le dépôt (dossier `tests/`), jamais seulement dans un dossier temporaire.
+- **Décisions** : lire `docs/decisions.md` avant un chantier ; y ajouter une ligne datée pour chaque choix tranché par l'utilisateur (le quoi et le pourquoi, en une phrase).
+- **Contrôle béton** (skill `controle-beton` du compte) après une grosse évolution : zéro alerte tolérée, tout bug laisse un test permanent, rapport jamais tronqué. Relever spontanément toute nouvelle règle utile au Contrôle béton.
+- Mobile : un champ de saisie ne doit jamais être recouvert par le clavier ; l'anticiper dès la conception et le vérifier avant de livrer.
+- Vérifier et optimiser le code de temps en temps si sa taille ou sa complexité ralentit le travail.
+<!-- FIN bloc commun -->
 
-- Répondre en français, et écrire l'interface, les commentaires et les messages de commit en français.
+## Propre à Trad Journal
+
 - Design sobre et stoïque : palette graphite / ivoire, serif pour les titres, pas de dégradés, pas de couleurs néon ni d'esthétique « crypto » (type Solana). Réutiliser les variables CSS de `:root` dans `src/styles.css` plutôt que des couleurs en dur.
 - Vérifier chaque changement d'interface sur mobile (largeur ~390 px) avec des captures d'écran, en plus du bureau.
-- Demander l'accord avant de pousser, d'ouvrir une PR ou de fusionner.
+- Un push sur `main` met l'app en ligne (GitHub Pages).
 
 ## Stack
 
@@ -53,4 +66,4 @@ Avant de proposer un commit : `npm test` et `npm run build` (le build fait la v�
 
 ## Déploiement
 
-`.github/workflows/deploy.yml` lance `npm ci`, `npm test` et `npm run build` à chaque push, et publie sur GitHub Pages uniquement depuis la branche par défaut.
+`.github/workflows/deploy.yml` lance `npm ci`, `npm test` et `npm run build` à chaque push, et publie sur GitHub Pages uniquement depuis la branche par défaut (`main`).
