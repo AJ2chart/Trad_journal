@@ -11,6 +11,7 @@ Reconstitué le 29 nov. 2026 à partir du code et de l'historique : à compléte
 - 25 nov. 2026 — Symboles classés par catégorie (crypto, actions, indices, futures, autre) ; saisie mobile au clavier.
 - 30 nov. 2026 — Setups : bibliothèque gérée dans Réglages (description, renommer, fusionner, archiver), choix en puces à la saisie et R moyen + espérance par setup (option A), pour supprimer les doublons et les fautes qui faussaient les stats ; la checklist de critères par setup (option B) pourra venir plus tard par-dessus.
 - 30 nov. 2026 — Quantité : libellé selon le symbole (Actions, Contrats, Qté BTC…) et calculette qui la remplit depuis un risque par trade réglé en montant ou en % du capital (arrondi vers le bas, stop vérifié selon long/short), pour éviter de confondre quantité et montant investi ; la saisie à la main reste possible.
+- 30 nov. 2026 — Futures connus (ES, NQ, FDAX…) : la valeur du point du préréglage s'applique d'office aux nouveaux trades, même échéance incluse (ESZ5), sauf réglage perso dans Instruments, car l'ES comptait ×1 sans prévenir et faussait le P&L.
 
 ## Design
 - 25 nov. 2026 — Après une refonte « terminal premium », choix final d'un thème sobre et stoïque : graphite, ivoire, titres en serif, sans dégradés, sans néons ni esthétique « crypto ».

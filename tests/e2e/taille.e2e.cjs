@@ -53,17 +53,14 @@ async function run(browser, tag, ctxOpts, sheet) {
   check(/Réglages/.test(await msg()), `${tag} : sans risque réglé, message qui renvoie à Réglages`);
   check(await page.locator(`${root} .q-qty label`).innerText() === 'Contrats'.toUpperCase() || (await page.locator(`${root} .q-qty label`).innerText()).toLowerCase() === 'contrats', `${tag} : libellé « Contrats » pour ES`);
 
-  // 2. Risque en montant : 200 → 1 contrat ES (valeur du point 50 retenue dans Réglages › Instruments).
-  await page.evaluate(() => new Promise((res) => {
-    const r = indexedDB.open('trad-journal');
-    r.onsuccess = () => { const tx = r.result.transaction('kv', 'readwrite'); tx.objectStore('kv').put({ key: 'instruments', value: { ES: { multiplier: 50, category: 'futures' } } }); tx.oncomplete = res; };
-  }));
-  await page.reload(); await page.waitForTimeout(400); // Dexie garde un cache : recharger après écriture directe
+  // 2. Risque en montant : 200 → 1 contrat ES. La valeur du point ×50 vient du préréglage, sans rien régler
+  //    (bug corrigé : sans entrée dans Réglages › Instruments, l'ES comptait ×1).
   const sec = await setRisk(page, { mode: 'amount', value: '200' });
   check(/200/.test(await sec.locator('.risk-sum').innerText()), `${tag} : Réglages affiche le risque réglé`);
   await overflow(page, `${tag}/réglages`); await shot('reglages');
   await open();
   await q('symbol').fill('ES'); await q('entry').fill('5000'); await q('stop').fill('4996');
+  check(/point ×50/.test(await msg()), `${tag} : ES non réglé → préréglage « point ×50 » affiché (obtenu « ${await msg()} »)`);
   await page.locator(`${root} .qty-calc`).click(); await page.waitForTimeout(150);
   check(await q('qty').inputValue() === '1', `${tag} : ES, 200 de risque, stop à 4 points → 1 contrat (obtenu ${await q('qty').inputValue()})`);
   check(/1 contrat/.test(await msg()), `${tag} : message de confirmation du calcul`);
