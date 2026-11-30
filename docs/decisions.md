@@ -13,6 +13,7 @@ Reconstitué le 29 nov. 2026 à partir du code et de l'historique : à compléte
 
 ## Design
 - 25 nov. 2026 — Après une refonte « terminal premium », choix final d'un thème sobre et stoïque : graphite, ivoire, titres en serif, sans dégradés, sans néons ni esthétique « crypto ».
+- 30 nov. 2026 — Palette finalisée : gains en vert sauge, pertes en terre cuite, ni dégradé ni couleur en dur (vérifié par un test), pour un thème plus calme et cohérent.
 
 ## Technique et organisation
 - 25 nov. 2026 — Hébergement gratuit sur GitHub Pages (dépôt public), déploiement automatique après tests et build.

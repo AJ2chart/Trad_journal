@@ -79,7 +79,6 @@ export default function App() {
 
   return (
     <div className="app">
-      <div className="backdrop" aria-hidden />
       <aside className="sidebar">
         <div className="brand">
           <img src="./icon.svg" alt="" width={30} height={30} />
