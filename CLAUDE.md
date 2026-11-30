@@ -21,6 +21,7 @@ Journal de trading en PWA (React + TypeScript), hors ligne, données stockées l
 - Design sobre et stoïque : palette graphite / ivoire, serif pour les titres, pas de dégradés, pas de couleurs néon ni d'esthétique « crypto » (type Solana). Réutiliser les variables CSS de `:root` dans `src/styles.css` plutôt que des couleurs en dur.
 - Vérifier chaque changement d'interface sur mobile (largeur ~390 px) avec des captures d'écran, en plus du bureau.
 - Un push sur `main` met l'app en ligne (GitHub Pages).
+- Contrôle béton de ce projet : toujours tester des montants en millions (P&L, quantités, prix) en plus des noms très longs ; dans les tests navigateur, recharger la page après avoir rempli IndexedDB directement (Dexie garde un cache des requêtes). Batterie : `tests/e2e/` (voir README).
 
 ## Stack
 

@@ -18,3 +18,4 @@ Reconstitué le 29 nov. 2026 à partir du code et de l'historique : à compléte
 - 25 nov. 2026 — Hébergement gratuit sur GitHub Pages (dépôt public), déploiement automatique après tests et build.
 - 29 nov. 2026 — Branche principale renommée `main` (elle portait le nom automatique d'une session Claude).
 - 29 nov. 2026 — Journal des décisions tenu dans ce fichier, pour que Claude Code y ait accès.
+- 30 nov. 2026 — Contrôle béton : toujours tester des montants en millions, et recharger la page après avoir rempli la base dans les tests navigateur, car ces deux cas ont caché des bugs.
