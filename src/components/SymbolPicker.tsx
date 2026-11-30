@@ -1,9 +1,10 @@
-import { forwardRef, useMemo, useRef, useState } from 'react';
+import { forwardRef, useId, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db';
 import { CATALOG, CATEGORIES, categoryOf, labelOf, type Category } from '../catalog';
 import { useInstruments } from '../instruments';
 import { SymbolBadge } from './ui';
+import { typedSymbol } from '../keyboard';
 
 interface Item { symbol: string; label?: string; category: Category; recent?: boolean }
 type Tab = 'recent' | Category | 'all';
@@ -32,6 +33,8 @@ const SymbolPicker = forwardRef<HTMLInputElement, Props>(function SymbolPicker(
   const [tab, setTab] = useState<Tab | null>(null);
   const [hi, setHi] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
+  // Identifiant unique : le sélecteur peut être présent deux fois (bureau masqué + feuille mobile).
+  const listId = useId();
 
   const items = useMemo(() => {
     const map = new Map<string, Item>();
@@ -92,15 +95,16 @@ const SymbolPicker = forwardRef<HTMLInputElement, Props>(function SymbolPicker(
         enterKeyHint={enterKeyHint}
         role="combobox"
         aria-expanded={open}
-        aria-controls="sympick-list"
+        aria-controls={listId}
         onFocus={() => setOpen(true)}
         onBlur={() => window.setTimeout(() => setOpen(false), 120)}
-        onChange={(e) => { onChange(e.target.value.toUpperCase()); setOpen(true); setHi(0); }}
+        onChange={(e) => { onChange(typedSymbol(e.target.value, (e.nativeEvent as InputEvent).isComposing === true)); setOpen(true); setHi(0); }}
+        onCompositionEnd={(e) => onChange(typedSymbol(e.currentTarget.value, false))}
         onKeyDown={(e) => {
           if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); setHi((h) => Math.min(h + 1, options.length - 1)); }
           else if (e.key === 'ArrowUp') { e.preventDefault(); setHi((h) => Math.max(h - 1, 0)); }
           else if (e.key === 'Escape') setOpen(false);
-          else if (e.key === 'Enter') {
+          else if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
             if (open && options[hi] && q && options[hi].symbol !== q) { e.preventDefault(); pick(options[hi].symbol); }
             else if (onEnter) { e.preventDefault(); setOpen(false); onEnter(); }
             else setOpen(false);
@@ -118,7 +122,7 @@ const SymbolPicker = forwardRef<HTMLInputElement, Props>(function SymbolPicker(
               </button>
             ))}
           </div>
-          <div className="sympick-list" id="sympick-list" role="listbox" ref={listRef}>
+          <div className="sympick-list" id={listId} role="listbox" ref={listRef}>
             {options.length === 0 && <p className="sympick-empty">Tape un symbole pour l’ajouter.</p>}
             {options.map((o, i) => (
               <button key={o.symbol + (o === customItem ? '-new' : '')} type="button" role="option" aria-selected={i === hi}

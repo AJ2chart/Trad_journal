@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type FormEvent } from 'react';
+import { useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, uid } from '../db';
 import { parseNum, today, useSettings } from '../format';
@@ -25,6 +25,7 @@ export default function QuickAdd({ variant = 'bar', onDone, autoFocus }: { varia
   const [flash, setFlash] = useState(false);
   const refs = useRef<Partial<Record<Key, HTMLInputElement | null>>>({});
   const formRef = useRef<HTMLFormElement>(null);
+  const setupsId = useId();
 
   // Sur ordinateur, Entrée ajoute le trade depuis n'importe quel champ.
   // Dans la feuille mobile, Entrée (« Suivant ») passe au champ suivant ; le dernier valide.
@@ -46,7 +47,7 @@ export default function QuickAdd({ variant = 'bar', onDone, autoFocus }: { varia
     onChange: set(k),
     enterKeyHint: (stepMode ? (k === 'setup' ? 'done' : 'next') : 'enter') as React.InputHTMLAttributes<HTMLInputElement>['enterKeyHint'],
     onKeyDown: stepMode ? (e: React.KeyboardEvent<HTMLInputElement>) => {
-      if (e.key === 'Enter') { e.preventDefault(); focusNext(k); }
+      if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); focusNext(k); }
     } : undefined,
   });
 
@@ -111,7 +112,7 @@ export default function QuickAdd({ variant = 'bar', onDone, autoFocus }: { varia
         <label className="qf q-entry"><span>Entrée</span><input {...field('entry')} inputMode="decimal" placeholder="prix" autoComplete="off" /></label>
         <label className="qf q-exit"><span>Sortie</span><input {...field('exit')} inputMode="decimal" placeholder="ouvert" autoComplete="off" /></label>
         <label className="qf q-stop"><span>Stop</span><input {...field('stop')} inputMode="decimal" placeholder="—" autoComplete="off" /></label>
-        <label className="qf q-setup"><span>Setup</span><input {...field('setup')} list="qa-setups" placeholder="Breakout…" autoComplete="off" /></label>
+        <label className="qf q-setup"><span>Setup</span><input {...field('setup')} list={setupsId} placeholder="Breakout…" autoComplete="off" /></label>
         <label className="qf q-date"><span>Date</span><input type="date" value={date} onChange={(e) => setDate(e.target.value)} required /></label>
         <button type="submit" className="btn primary q-add"><Icon name="plus" size={16} stroke={2.4} /> Ajouter</button>
       </div>
@@ -125,7 +126,7 @@ export default function QuickAdd({ variant = 'bar', onDone, autoFocus }: { varia
           </>}
         </p>
       )}
-      <datalist id="qa-setups">{setups.map((s) => <option key={s} value={s} />)}</datalist>
+      <datalist id={setupsId}>{setups.map((s) => <option key={s} value={s} />)}</datalist>
     </form>
   );
 }

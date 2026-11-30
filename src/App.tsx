@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import Journal from './pages/Journal';
@@ -8,6 +8,7 @@ import Lessons from './pages/Lessons';
 import SettingsPage from './pages/Settings';
 import Icon, { type IconName } from './components/Icon';
 import QuickAdd from './components/QuickAdd';
+import { isBackdropTap } from './keyboard';
 import { CountUp, Toaster } from './components/ui';
 import { db } from './db';
 import { tradePnl } from './calc';
@@ -68,6 +69,8 @@ function useKeyboardInsets() {
 export default function App() {
   useKeyboardInsets();
   const [sheet, setSheet] = useState(false);
+  // Où le doigt s'est posé : la feuille ne se ferme que sur un vrai toucher du fond.
+  const backdropDown = useRef<EventTarget | null>(null);
   const loc = useLocation();
   useEffect(() => { setSheet(false); window.scrollTo(0, 0); }, [loc.pathname]);
   useEffect(() => {
@@ -121,7 +124,9 @@ export default function App() {
       </nav>
 
       {sheet && (
-        <div className="sheet-wrap" onClick={() => setSheet(false)}>
+        <div className="sheet-wrap"
+          onPointerDown={(e) => { backdropDown.current = e.target; }}
+          onClick={(e) => { if (isBackdropTap(backdropDown.current, e.target, e.currentTarget)) setSheet(false); }}>
           <div className="sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Nouveau trade"
             onFocusCapture={(e) => {
               // Garde le champ actif visible au-dessus du clavier.
