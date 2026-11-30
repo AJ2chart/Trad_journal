@@ -127,7 +127,7 @@ export default function Stats() {
               </ul>
             </section>
             <Breakdown title="Par catégorie" rows={s.byCategory} money={money} />
-            <Breakdown title="Par setup" rows={s.bySetup} money={money} />
+            <Breakdown title="Par setup" rows={s.bySetup} money={money} withR hint="Sous chaque setup : le R moyen (sur les trades qui ont un stop) et le gain moyen par trade, appelé espérance." />
             <Breakdown title="Par erreur" rows={s.byMistake} money={money} hint="Ce que te coûtent tes erreurs" />
             <Breakdown title="Par symbole" rows={s.bySymbol} money={money} />
             <Breakdown title="Par émotion" rows={s.byEmotion} money={money} />
@@ -151,7 +151,7 @@ function Kpi({ label, value, sub, cls = '', icon }: { label: string; value: stri
   );
 }
 
-function Breakdown({ title, rows, money, hint }: { title: string; rows: Group[]; money: (v: number) => string; hint?: string }) {
+function Breakdown({ title, rows, money, hint, withR }: { title: string; rows: Group[]; money: (v: number) => string; hint?: string; withR?: boolean }) {
   const max = Math.max(1e-9, ...rows.map((r) => Math.abs(r.pnl)));
   return (
     <section className="card">
@@ -163,7 +163,14 @@ function Breakdown({ title, rows, money, hint }: { title: string; rows: Group[];
           <tbody>
             {rows.map((r) => (
               <tr key={r.key}>
-                <td>{r.key}</td>
+                <td>
+                  {r.key}
+                  {withR && (
+                    <span className="br-sub" title={r.rCount ? `R moyen sur ${r.rCount} trade${r.rCount > 1 ? 's' : ''} avec stop` : 'Aucun trade avec stop'}>
+                      <span className={pnlClass(r.avgR)}>{fmtR(r.avgR)}</span> · <span><span className={pnlClass(r.avg)}>{money(r.avg)}</span><span className="br-unit"> par trade</span></span>
+                    </span>
+                  )}
+                </td>
                 <td className="num">{r.count}</td>
                 <td className="num">{fmtPct(r.winRate)}</td>
                 <td className="bar-col">

@@ -1,4 +1,5 @@
 import Dexie, { type Table } from 'dexie';
+import { mergeDefs, type SetupDef } from './setups';
 import { DEFAULT_SETTINGS, type Lesson, type Settings, type Trade, type TradeImage } from './types';
 
 class JournalDB extends Dexie {
@@ -34,6 +35,15 @@ export async function saveSettings(s: Settings) {
   await db.kv.put({ key: 'settings', value: s });
 }
 
+export async function getSetupDefs(): Promise<SetupDef[]> {
+  const row = await db.kv.get('setups');
+  return Array.isArray(row?.value) ? (row.value as SetupDef[]) : [];
+}
+
+export async function saveSetupDefs(defs: SetupDef[]) {
+  await db.kv.put({ key: 'setups', value: defs });
+}
+
 export async function updateTrade(id: string, patch: Partial<Trade>) {
   await db.trades.update(id, { ...patch, updatedAt: Date.now() });
 }
@@ -60,17 +70,18 @@ const blobToDataUrl = (b: Blob) =>
   });
 
 export async function exportBackup(): Promise<Blob> {
-  const [trades, lessons, images, settings, instruments] = await Promise.all([
+  const [trades, lessons, images, settings, instruments, setups] = await Promise.all([
     db.trades.toArray(),
     db.lessons.toArray(),
     db.images.toArray(),
     getSettings(),
     db.kv.get('instruments').then((r) => r?.value ?? {}),
+    getSetupDefs(),
   ]);
   const imgs = await Promise.all(
     images.map(async ({ blob, ...rest }) => ({ ...rest, data: await blobToDataUrl(blob) })),
   );
-  const payload = { app: 'trad-journal', version: 1, exportedAt: new Date().toISOString(), settings, instruments, trades, lessons, images: imgs };
+  const payload = { app: 'trad-journal', version: 1, exportedAt: new Date().toISOString(), settings, instruments, setups, trades, lessons, images: imgs };
   return new Blob([JSON.stringify(payload)], { type: 'application/json' });
 }
 
@@ -94,6 +105,11 @@ export async function importBackup(file: File, mode: 'merge' | 'replace') {
     if (data.instruments) {
       const cur = mode === 'merge' ? ((await db.kv.get('instruments'))?.value ?? {}) : {};
       await db.kv.put({ key: 'instruments', value: { ...(cur as object), ...data.instruments } });
+    }
+    // Absent des sauvegardes d'avant la bibliothèque de setups : on garde alors la liste actuelle.
+    if (data.setups) {
+      const cur = mode === 'merge' ? await getSetupDefs() : [];
+      await saveSetupDefs(mergeDefs(cur, data.setups));
     }
   });
   return { trades: data.trades?.length ?? 0, lessons: data.lessons?.length ?? 0, images: images.length };

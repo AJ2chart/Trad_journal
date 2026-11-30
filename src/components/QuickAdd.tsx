@@ -1,5 +1,4 @@
 import { useMemo, useRef, useState, type FormEvent } from 'react';
-import { useLiveQuery } from 'dexie-react-hooks';
 import { db, uid } from '../db';
 import { parseNum, today, useSettings } from '../format';
 import { defaultsFor, saveInstrument, useInstruments } from '../instruments';
@@ -7,6 +6,9 @@ import { categoryOf, categoryLabel } from '../catalog';
 import type { Side, Trade } from '../types';
 import Icon from './Icon';
 import SymbolPicker from './SymbolPicker';
+import SetupChips from './SetupChips';
+import { useSetupLibrary } from '../setupStore';
+import { activeSetups, canonicalSetup } from '../setups';
 import { toast } from './ui';
 
 const EMPTY = { symbol: '', qty: '', entry: '', exit: '', stop: '', setup: '' };
@@ -17,7 +19,7 @@ const ORDER: Key[] = ['symbol', 'qty', 'entry', 'exit', 'stop', 'setup'];
 export default function QuickAdd({ variant = 'bar', onDone, autoFocus }: { variant?: 'bar' | 'sheet'; onDone?: () => void; autoFocus?: boolean }) {
   const settings = useSettings();
   const instruments = useInstruments();
-  const trades = useLiveQuery(() => db.trades.toArray(), []) ?? [];
+  const library = useSetupLibrary();
   const [date, setDate] = useState(today());
   const [side, setSide] = useState<Side>('long');
   const [f, setF] = useState(EMPTY);
@@ -25,12 +27,14 @@ export default function QuickAdd({ variant = 'bar', onDone, autoFocus }: { varia
   const [flash, setFlash] = useState(false);
   const refs = useRef<Partial<Record<Key, HTMLInputElement | null>>>({});
   const formRef = useRef<HTMLFormElement>(null);
+  // Puces de setup (feuille mobile) : gardées visibles au-dessus du clavier quand le champ Setup a le focus.
+  const chipsRef = useRef<HTMLDivElement>(null);
 
   // Sur ordinateur, Entrée ajoute le trade depuis n'importe quel champ.
   // Dans la feuille mobile, Entrée (« Suivant ») passe au champ suivant ; le dernier valide.
   const stepMode = variant === 'sheet';
 
-  const setups = useMemo(() => [...new Set(trades.map((t) => t.setup?.trim()).filter(Boolean) as string[])].sort(), [trades]);
+  const setups = useMemo(() => activeSetups(library), [library]);
   const d = f.symbol.trim() ? defaultsFor(f.symbol, instruments, settings) : null;
   const cat = f.symbol.trim() ? categoryOf(f.symbol, instruments) : null;
 
@@ -62,7 +66,7 @@ export default function QuickAdd({ variant = 'bar', onDone, autoFocus }: { varia
     const now = Date.now();
     const trade: Trade = {
       id: uid(), date, symbol, side, qty, entry,
-      exit: parseNum(f.exit), stop: parseNum(f.stop), setup: f.setup.trim() || undefined,
+      exit: parseNum(f.exit), stop: parseNum(f.stop), setup: canonicalSetup(f.setup, library.map((e) => e.name)),
       fees: def.fees || undefined, feePct: def.feePct || undefined,
       multiplier: def.multiplier !== 1 ? def.multiplier : undefined,
       createdAt: now, updatedAt: now,
@@ -111,7 +115,9 @@ export default function QuickAdd({ variant = 'bar', onDone, autoFocus }: { varia
         <label className="qf q-entry"><span>Entrée</span><input {...field('entry')} inputMode="decimal" placeholder="prix" autoComplete="off" /></label>
         <label className="qf q-exit"><span>Sortie</span><input {...field('exit')} inputMode="decimal" placeholder="ouvert" autoComplete="off" /></label>
         <label className="qf q-stop"><span>Stop</span><input {...field('stop')} inputMode="decimal" placeholder="—" autoComplete="off" /></label>
-        <label className="qf q-setup"><span>Setup</span><input {...field('setup')} list="qa-setups" placeholder="Breakout…" autoComplete="off" /></label>
+        <label className="qf q-setup"><span>Setup</span><input {...field('setup')} list="qa-setups" placeholder="Breakout…" autoComplete="off"
+          onFocus={stepMode ? () => setTimeout(() => chipsRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 320) : undefined} /></label>
+        {stepMode && <div className="q-setup-chips" ref={chipsRef}><SetupChips names={setups} value={f.setup} keepFocus onPick={(v) => setF((p) => ({ ...p, setup: v }))} /></div>}
         <label className="qf q-date"><span>Date</span><input type="date" value={date} onChange={(e) => setDate(e.target.value)} required /></label>
         <button type="submit" className="btn primary q-add"><Icon name="plus" size={16} stroke={2.4} /> Ajouter</button>
       </div>
