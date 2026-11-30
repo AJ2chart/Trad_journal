@@ -57,13 +57,7 @@ export function Sparkline({ values, width = 120, height = 36 }: { values: number
   const up = values[values.length - 1] >= values[0];
   return (
     <svg className={`spark ${up ? 'up' : 'down'}`} width={width} height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" aria-hidden>
-      <defs>
-        <linearGradient id={`sg-${up}`} x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor="currentColor" stopOpacity=".35" />
-          <stop offset="1" stopColor="currentColor" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <path d={`${d}L${width},${height}L0,${height}Z`} fill={`url(#sg-${up})`} />
+      <path d={`${d}L${width},${height}L0,${height}Z`} fill="currentColor" fillOpacity=".08" />
       <path d={d} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
       <circle cx={pts[pts.length - 1][0]} cy={pts[pts.length - 1][1]} r="2.6" fill="currentColor" />
     </svg>
