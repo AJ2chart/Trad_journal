@@ -61,13 +61,32 @@ export function useInstruments(): Instruments {
 }
 
 /** Valeurs à appliquer à un nouveau trade : le symbole d'abord, puis les réglages par défaut. */
+/**
+ * Préréglage futures d'un symbole : exact (ES) ou avec l'échéance (ESZ5, MESH26).
+ * La racine la plus longue gagne (MESZ5 → MES, pas ES).
+ */
+export function futuresPreset(symbol: string) {
+  const s = symbol.trim().toUpperCase();
+  const exact = FUTURES_PRESETS.find((p) => p.symbol === s);
+  if (exact) return exact;
+  const m = /^([A-Z0-9]+?)[FGHJKMNQUVXZ]\d{1,2}$/.exec(s);
+  if (!m) return undefined;
+  return [...FUTURES_PRESETS].sort((a, b) => b.symbol.length - a.symbol.length)
+    .find((p) => s.startsWith(p.symbol) && /^[FGHJKMNQUVXZ]\d{1,2}$/.test(s.slice(p.symbol.length)));
+}
+
+/**
+ * Paramètres appliqués à un nouveau trade : d'abord ceux retenus pour le symbole (Réglages › Instruments),
+ * sinon la valeur du point d'un future connu (ES ×50…), sinon les réglages par défaut.
+ */
 export function defaultsFor(symbol: string, instruments: Instruments, s: Settings) {
   const inst = instruments[symbol.trim().toUpperCase()];
+  const preset = inst ? undefined : futuresPreset(symbol);
   return {
-    multiplier: inst?.multiplier ?? s.defaultMultiplier,
+    multiplier: inst?.multiplier ?? preset?.multiplier ?? s.defaultMultiplier,
     fees: inst?.fees ?? s.defaultFees,
     feePct: inst?.feePct ?? s.defaultFeePct,
     known: !!inst,
-    label: inst?.label,
+    label: inst?.label ?? preset?.label,
   };
 }

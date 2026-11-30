@@ -57,6 +57,11 @@ export interface Settings {
   /** Frais en % par défaut (crypto, actions) */
   defaultFeePct: number;
   defaultMultiplier: number;
+  /** Capital du compte, pour un risque en % (facultatif) */
+  capital?: number;
+  /** Risque par trade : montant fixe ou % du capital (bouton « Calculer » de la saisie) */
+  riskMode?: 'amount' | 'pct';
+  riskValue?: number;
 }
 
 export const DEFAULT_SETTINGS: Settings = {

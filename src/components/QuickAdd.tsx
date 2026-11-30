@@ -1,8 +1,9 @@
-import { useMemo, useRef, useState, type FormEvent } from 'react';
+import { useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { db, uid } from '../db';
-import { parseNum, today, useSettings } from '../format';
+import { fmtMoney, fmtNum, parseNum, today, useSettings } from '../format';
+import { positionSize, riskBudget } from '../calc';
 import { defaultsFor, saveInstrument, useInstruments } from '../instruments';
-import { categoryOf, categoryLabel } from '../catalog';
+import { categoryOf, categoryLabel, qtyUnit } from '../catalog';
 import type { Side, Trade } from '../types';
 import Icon from './Icon';
 import SymbolPicker from './SymbolPicker';
@@ -24,6 +25,12 @@ export default function QuickAdd({ variant = 'bar', onDone, autoFocus }: { varia
   const [side, setSide] = useState<Side>('long');
   const [f, setF] = useState(EMPTY);
   const [error, setError] = useState('');
+  /** Message après un calcul de quantité réussi (effacé dès qu'on modifie un champ). */
+  const [note, setNote] = useState('');
+  const qtyId = useId();
+  const msgRef = useRef<HTMLParagraphElement>(null);
+  /** Feuille mobile : garde le message du calcul visible au-dessus du clavier. */
+  const showMsg = () => { if (stepMode) setTimeout(() => msgRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 50); };
   const [flash, setFlash] = useState(false);
   const refs = useRef<Partial<Record<Key, HTMLInputElement | null>>>({});
   const formRef = useRef<HTMLFormElement>(null);
@@ -37,8 +44,23 @@ export default function QuickAdd({ variant = 'bar', onDone, autoFocus }: { varia
   const setups = useMemo(() => activeSetups(library), [library]);
   const d = f.symbol.trim() ? defaultsFor(f.symbol, instruments, settings) : null;
   const cat = f.symbol.trim() ? categoryOf(f.symbol, instruments) : null;
+  const unit = qtyUnit(f.symbol, instruments);
+  const budget = riskBudget(settings);
 
-  const set = (k: Key) => (e: React.ChangeEvent<HTMLInputElement>) => setF((p) => ({ ...p, [k]: e.target.value }));
+  const set = (k: Key) => (e: React.ChangeEvent<HTMLInputElement>) => { setNote(''); setF((p) => ({ ...p, [k]: e.target.value })); };
+
+  /** Remplit la quantité à partir de l'entrée, du stop, du sens et du risque réglé. */
+  function calcQty() {
+    const r = positionSize({
+      side, entry: parseNum(f.entry), stop: parseNum(f.stop),
+      multiplier: d?.multiplier ?? settings.defaultMultiplier, risk: budget, whole: unit.whole,
+    });
+    showMsg();
+    if (!r.ok) { setNote(''); setError(r.reason); return; }
+    setError('');
+    setF((p) => ({ ...p, qty: String(r.qty).replace('.', ',') }));
+    setNote(`Quantité calculée : ${fmtNum(r.qty)} ${unit.unit(r.qty)}, perte au stop ${fmtMoney(r.risk, settings.currency, false)} (risque réglé ${fmtMoney(budget!, settings.currency, false)}).`);
+  }
   const focusNext = (k: Key) => {
     const next = ORDER[ORDER.indexOf(k) + 1];
     if (next) refs.current[next]?.focus();
@@ -59,7 +81,10 @@ export default function QuickAdd({ variant = 'bar', onDone, autoFocus }: { varia
     const qty = parseNum(f.qty);
     const entry = parseNum(f.entry);
     if (!f.symbol.trim()) { setError('Indique un symbole'); refs.current.symbol?.focus(); return; }
-    if (qty == null || qty <= 0) { setError('Quantité invalide'); refs.current.qty?.focus(); return; }
+    if (qty == null || qty <= 0) {
+      setError(f.qty.trim() ? 'Quantité invalide' : 'Indique la quantité, ou touche la calculette pour la calculer depuis ton risque');
+      refs.current.qty?.focus(); return;
+    }
     if (entry == null) { setError('Prix d’entrée invalide'); refs.current.entry?.focus(); return; }
     const symbol = f.symbol.trim().toUpperCase();
     const def = defaultsFor(symbol, instruments, settings);
@@ -72,6 +97,7 @@ export default function QuickAdd({ variant = 'bar', onDone, autoFocus }: { varia
       createdAt: now, updatedAt: now,
     };
     setError('');
+    setNote('');
     setF((p) => ({ ...EMPTY, setup: p.setup }));
     setFlash((v) => !v);
     // Le focus reste dans le même champ (pas de remontage) : le clavier ne se ferme pas.
@@ -111,7 +137,16 @@ export default function QuickAdd({ variant = 'bar', onDone, autoFocus }: { varia
             <i aria-hidden />
           </div>
         </div>
-        <label className="qf q-qty"><span>Qté</span><input {...field('qty')} inputMode="decimal" placeholder="1" autoComplete="off" /></label>
+        <div className="qf q-qty">
+          <label htmlFor={qtyId}>{unit.label}</label>
+          <div className="qty-wrap">
+            <input id={qtyId} {...field('qty')} inputMode="decimal" placeholder="1" autoComplete="off" />
+            <button type="button" className="qty-calc" onMouseDown={(e) => e.preventDefault()} onClick={calcQty}
+              aria-label="Calculer la quantité depuis le risque" title="Calculer depuis ton risque (entrée, stop, sens)">
+              <Icon name="calc" size={16} />
+            </button>
+          </div>
+        </div>
         <label className="qf q-entry"><span>Entrée</span><input {...field('entry')} inputMode="decimal" placeholder="prix" autoComplete="off" /></label>
         <label className="qf q-exit"><span>Sortie</span><input {...field('exit')} inputMode="decimal" placeholder="ouvert" autoComplete="off" /></label>
         <label className="qf q-stop"><span>Stop</span><input {...field('stop')} inputMode="decimal" placeholder="—" autoComplete="off" /></label>
@@ -121,13 +156,14 @@ export default function QuickAdd({ variant = 'bar', onDone, autoFocus }: { varia
         <label className="qf q-date"><span>Date</span><input type="date" value={date} onChange={(e) => setDate(e.target.value)} required /></label>
         <button type="submit" className="btn primary q-add"><Icon name="plus" size={16} stroke={2.4} /> Ajouter</button>
       </div>
-      {(error || (d && cat)) && (
-        <p className={error ? 'quick-msg error' : 'quick-msg'}>
-          {error || <>
+      {(error || note || (d && cat)) && (
+        <p ref={msgRef} className={error ? 'quick-msg error' : 'quick-msg'} role={error ? 'alert' : undefined}>
+          {error || note || <>
             <em className="cat-tag">{categoryLabel(cat!)}</em>
             {d!.label ? `${d!.label} · ` : ''}point ×{String(d!.multiplier).replace('.', ',')}
             {d!.fees > 0 && ` · frais ${String(d!.fees).replace('.', ',')} ${settings.currency}`}
             {d!.feePct > 0 && ` · frais ${String(d!.feePct).replace('.', ',')} %`}
+            {budget != null && ` · risque ${fmtMoney(budget, settings.currency, false)}`}
           </>}
         </p>
       )}

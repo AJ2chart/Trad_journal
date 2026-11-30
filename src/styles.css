@@ -215,15 +215,24 @@ kbd {
 }
 .quick-grid {
   display: grid; gap: 10px; align-items: end;
-  grid-template-columns: minmax(110px, 1.3fr) 132px repeat(4, minmax(72px, 1fr)) minmax(100px, 1.2fr) 148px auto;
+  grid-template-columns: minmax(110px, 1.3fr) 132px minmax(96px, 1.1fr) repeat(3, minmax(72px, 1fr)) minmax(100px, 1.2fr) 148px auto;
 }
 .qf { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-.qf > span { font-size: .7rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--text-3); }
+.qf > span, .qf > label { font-size: .7rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--text-3); }
 .q-symbol input { font-weight: 600; text-transform: uppercase; }
 .q-symbol input::placeholder { text-transform: none; font-weight: 400; }
 .quick input:not([type='date']) { font-family: var(--mono); font-size: .92rem; }
 .quick .q-setup input { font-family: var(--font); }
 .q-add { min-height: 40px; }
+.qty-wrap { position: relative; }
+.qty-wrap input { width: 100%; padding-right: 34px; }
+.qty-calc {
+  position: absolute; top: 3px; right: 3px; bottom: 3px; width: 30px; border: 0; border-radius: 8px;
+  display: grid; place-items: center; background: transparent; color: var(--text-3); cursor: pointer;
+}
+.qty-calc:hover, .qty-calc:focus-visible { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.risk-mode { margin-bottom: 14px; }
+.risk-sum { margin-top: 2px; }
 .quick-msg { margin-top: 10px; font-size: .8rem; color: var(--text-2); }
 .quick-msg.error { color: var(--loss); }
 
@@ -586,6 +595,8 @@ kbd {
   .sheet .q-symbol { grid-column: span 4; }
   .sheet .q-side { grid-column: span 2; }
   .sheet .q-qty, .sheet .q-entry, .sheet .q-exit { grid-column: span 2; }
+  .sheet .qty-calc { width: 38px; }
+  .sheet .qty-wrap input { padding-right: 42px; }
   .sheet .q-stop { grid-column: span 2; }
   .sheet .q-setup { grid-column: span 4; }
   .sheet .q-setup-chips { grid-column: span 6; margin-top: -4px; }
