@@ -128,7 +128,8 @@ export default function App() {
               setTimeout(() => el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 250);
             }}>
             <div className="sheet-grip" />
-            <QuickAdd variant="sheet" autoFocus onDone={() => setSheet(false)} />
+            {/* Pas d’autoFocus : sinon le champ symbole s’active à l’ouverture et le clavier cache la feuille. */}
+            <QuickAdd variant="sheet" onDone={() => setSheet(false)} />
           </div>
         </div>
       )}
