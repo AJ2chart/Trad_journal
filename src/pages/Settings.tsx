@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { db, exportBackup, importBackup, saveSettings } from '../db';
-import { tradePnl } from '../calc';
-import { parseNum, useSettings } from '../format';
+import { riskBudget, tradePnl, type RiskMode } from '../calc';
+import { fmtMoney, parseNum, useSettings } from '../format';
 import { toast } from '../components/ui';
 import Icon from '../components/Icon';
 import { FUTURES_PRESETS, deleteInstrument, saveInstrument, useInstruments, type Instrument } from '../instruments';
@@ -45,7 +45,7 @@ export default function SettingsPage() {
   }, []);
 
   async function save() {
-    await saveSettings({ currency: currency.trim() || '€', defaultFees: parseNum(fees) ?? 0, defaultFeePct: parseNum(feePct) ?? 0, defaultMultiplier: parseNum(mult) ?? 1 });
+    await saveSettings({ ...settings, currency: currency.trim() || '€', defaultFees: parseNum(fees) ?? 0, defaultFeePct: parseNum(feePct) ?? 0, defaultMultiplier: parseNum(mult) ?? 1 });
     setMsg('Réglages enregistrés.');
   }
 
@@ -105,6 +105,8 @@ export default function SettingsPage() {
         <button className="btn primary" onClick={save}>Enregistrer</button>
       </section>
 
+      <RiskSection />
+
       <SetupsSection />
 
       <InstrumentsSection currency={settings.currency} />
@@ -125,6 +127,54 @@ export default function SettingsPage() {
       </section>
 
     </div>
+  );
+}
+
+/** Risque par trade, utilisé par le bouton « Calculer » de la saisie rapide. */
+function RiskSection() {
+  const settings = useSettings();
+  const [mode, setMode] = useState<RiskMode>(settings.riskMode ?? 'amount');
+  const [value, setValue] = useState(settings.riskValue ? String(settings.riskValue).replace('.', ',') : '');
+  const [capital, setCapital] = useState(settings.capital ? String(settings.capital).replace('.', ',') : '');
+
+  useEffect(() => {
+    setMode(settings.riskMode ?? 'amount');
+    setValue(settings.riskValue ? String(settings.riskValue).replace('.', ',') : '');
+    setCapital(settings.capital ? String(settings.capital).replace('.', ',') : '');
+  }, [settings.riskMode, settings.riskValue, settings.capital]);
+
+  const v = parseNum(value);
+  const cap = parseNum(capital);
+  const budget = riskBudget({ riskMode: mode, riskValue: v ?? 0, capital: cap ?? 0 });
+  const invalid = value.trim() !== '' && (v == null || v <= 0 || (mode === 'pct' && v > 100));
+
+  async function save() {
+    if (invalid) { toast(mode === 'pct' ? 'Le risque doit être un pourcentage entre 0 et 100.' : 'Le risque doit être un montant positif.'); return; }
+    await saveSettings({ ...settings, riskMode: mode, riskValue: v ?? undefined, capital: cap != null && cap > 0 ? cap : undefined });
+    toast('Risque par trade enregistré.');
+  }
+
+  return (
+    <section className="card">
+      <h2><Icon name="shield" size={17} /> Risque par trade</h2>
+      <p className="muted small">Sert à la petite calculette du champ quantité, dans la saisie : l’app remplit la quantité pour que la perte au stop corresponde à ton risque. Quantité = risque ÷ (écart entrée–stop × valeur du point), arrondie vers le bas pour ne jamais dépasser ce risque. C’est toi qui fixes le chiffre.</p>
+      <div className="seg risk-mode" role="radiogroup" aria-label="Type de risque">
+        <button type="button" role="radio" aria-checked={mode === 'amount'} className={mode === 'amount' ? 'on' : ''} onClick={() => setMode('amount')}>Montant fixe</button>
+        <button type="button" role="radio" aria-checked={mode === 'pct'} className={mode === 'pct' ? 'on' : ''} onClick={() => setMode('pct')}>% du capital</button>
+      </div>
+      <div className="fields">
+        <label className="field"><span>{mode === 'pct' ? 'Risque (% du capital)' : `Risque (${settings.currency})`}</span>
+          <input inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} placeholder={mode === 'pct' ? 'en %' : 'montant'} aria-invalid={invalid || undefined} /></label>
+        {mode === 'pct' && <label className="field"><span>Capital ({settings.currency})</span>
+          <input inputMode="decimal" value={capital} onChange={(e) => setCapital(e.target.value)} placeholder="montant du compte" /></label>}
+      </div>
+      <p className="muted small risk-sum">{invalid
+        ? (mode === 'pct' ? 'Indique un pourcentage entre 0 et 100.' : 'Indique un montant positif.')
+        : budget != null
+          ? <>Risque par trade : <strong className="mono">{fmtMoney(budget, settings.currency, false)}</strong></>
+          : mode === 'pct' ? 'Indique ton capital et un pourcentage.' : 'Pas encore réglé : la calculette te le rappellera.'}</p>
+      <button className="btn primary" onClick={save}>Enregistrer</button>
+    </section>
   );
 }
 

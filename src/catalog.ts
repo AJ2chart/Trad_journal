@@ -53,3 +53,17 @@ export function labelOf(symbol: string, instruments?: Instruments): string | und
 }
 
 export const categoryLabel = (c: Category) => CATEGORIES.find((x) => x.id === c)?.label ?? 'Autre';
+
+/** Ce que compte la quantité pour un symbole : actions, contrats ou pièces d'une crypto. */
+export function qtyUnit(symbol: string, instruments?: Instruments): { label: string; whole: boolean; unit: (n: number) => string } {
+  const s = symbol.trim().toUpperCase();
+  const cat = s ? categoryOf(s, instruments) : 'autre';
+  if (cat === 'actions') return { label: 'Actions', whole: true, unit: (n) => (n >= 2 ? 'actions' : 'action') };
+  if (cat === 'futures') return { label: 'Contrats', whole: true, unit: (n) => (n >= 2 ? 'contrats' : 'contrat') };
+  if (cat === 'crypto') {
+    const base = s.replace(/[-/]?(USDT|USDC|BUSD|FDUSD|PERP|USD|EUR|BTC)$/, '') || s;
+    const ok = /^[A-Z0-9]{2,6}$/.test(base);
+    return { label: ok ? `Qté ${base}` : 'Qté', whole: false, unit: () => (ok ? base : 'unités') };
+  }
+  return { label: 'Qté', whole: false, unit: () => 'unités' };
+}

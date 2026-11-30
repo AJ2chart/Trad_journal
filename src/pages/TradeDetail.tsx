@@ -7,6 +7,7 @@ import { fmtMoney, fmtNum, fmtR, parseNum, pnlClass, useSettings } from '../form
 import { EMOTIONS, MISTAKES, type Trade } from '../types';
 import ImageGallery from '../components/ImageGallery';
 import { saveInstrument, useInstruments } from '../instruments';
+import { qtyUnit } from '../catalog';
 import Icon from '../components/Icon';
 import { SidePill, SymbolBadge } from '../components/ui';
 import SymbolPicker from '../components/SymbolPicker';
@@ -73,6 +74,7 @@ function Editor({ initial }: { initial: Trade }) {
   const pnl = tradePnl(t);
   const r = tradeR(t);
   const risk = tradeRisk(t);
+  const qtyLabel = qtyUnit(t.symbol, instruments).label;
 
   const toggle = (k: 'emotions' | 'mistakes', v: string) => {
     const cur = t[k] ?? [];
@@ -202,7 +204,7 @@ function Editor({ initial }: { initial: Trade }) {
               </Field>
               <Field label="Date"><input type="date" value={t.date} onChange={(e) => patch({ date: e.target.value })} /></Field>
               <Field label="Heure"><input type="time" value={t.time ?? ''} onChange={(e) => patch({ time: e.target.value || undefined })} /></Field>
-              <NumField label="Quantité" value={t.qty} onChange={(v) => v != null && patch({ qty: v })} />
+              <NumField label={qtyLabel} value={t.qty} onChange={(v) => v != null && patch({ qty: v })} />
               <NumField label="Entrée" value={t.entry} onChange={(v) => v != null && patch({ entry: v })} />
               <NumField label="Sortie" value={t.exit} onChange={(v) => patch({ exit: v })} placeholder="ouvert" />
               <NumField label="Stop" value={t.stop} onChange={(v) => patch({ stop: v })} />
@@ -216,6 +218,7 @@ function Editor({ initial }: { initial: Trade }) {
                 if (v != null && v > 0 && t.symbol) void saveInstrument(t.symbol, { multiplier: v });
               }} />
             </div>
+            <p className="muted small">Quantité : nombre d’actions, de contrats ou de pièces (ex. 0,05 pour 0,05 BTC), jamais le montant investi. Le P&amp;L = (sortie − entrée) × quantité × valeur du point − frais.</p>
             {instruments[t.symbol] && <p className="muted small">Valeur du point retenue pour {t.symbol} : ×{String(instruments[t.symbol].multiplier).replace('.', ',')}. Modifiable dans Réglages → Instruments.</p>}
           </section>
         </div>

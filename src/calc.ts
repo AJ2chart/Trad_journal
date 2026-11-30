@@ -196,3 +196,67 @@ export function computeStats(all: Trade[], categorize?: (t: Trade) => string): S
     byCategory: categorize ? groupBy(closed, (t) => [categorize(t)]) : [],
   };
 }
+
+/* ------------------------------------------------------------------------
+   Taille de position à partir du risque choisi
+   Qté = risque ÷ (|entrée − stop| × valeur du point), arrondie vers le bas.
+   ------------------------------------------------------------------------ */
+
+export type RiskMode = 'amount' | 'pct';
+
+/** Risque par trade en devise : montant fixe, ou % du capital. null si non réglé. */
+export function riskBudget(s: { riskMode?: RiskMode; riskValue?: number; capital?: number }): number | null {
+  const v = s.riskValue ?? 0;
+  if (!(v > 0) || !isFinite(v)) return null;
+  if (s.riskMode === 'pct') {
+    const cap = s.capital ?? 0;
+    if (!(cap > 0) || !isFinite(cap) || v > 100) return null;
+    return (cap * v) / 100;
+  }
+  return v;
+}
+
+export type SizeResult =
+  | { ok: true; qty: number; risk: number; distance: number }
+  | { ok: false; reason: string };
+
+/**
+ * Arrondi vers le bas, sans jamais dépasser le risque choisi.
+ * - `whole` : nombre entier (actions, contrats).
+ * - sinon : 4 chiffres significatifs au plus, jamais plus grossier que l'unité (ex. 0,05123 ; 135,1 ; 1 234 567).
+ * Une petite tolérance corrige les erreurs d'arrondi des nombres à virgule (30 ÷ 0,1 = 299,99999… → 300).
+ */
+export function floorQty(x: number, whole: boolean): number {
+  if (!(x > 0) || !isFinite(x)) return 0;
+  const exp = whole ? 0 : Math.min(0, Math.floor(Math.log10(x * (1 + 1e-9))) - 3);
+  const step = Math.pow(10, exp);
+  const n = Math.floor(x / step + 1e-9);
+  return Number((n * step).toFixed(Math.max(0, -exp)));
+}
+
+export function positionSize(p: {
+  side: 'long' | 'short';
+  entry: number | null | undefined;
+  stop: number | null | undefined;
+  multiplier?: number;
+  risk: number | null | undefined;
+  whole: boolean;
+}): SizeResult {
+  const { side, entry, stop, risk, whole } = p;
+  const mult = p.multiplier ?? 1;
+  if (risk == null || !(risk > 0)) return { ok: false, reason: 'Fixe d’abord ton risque par trade dans Réglages.' };
+  if (entry == null || !isFinite(entry)) return { ok: false, reason: 'Indique le prix d’entrée pour calculer la quantité.' };
+  if (stop == null || !isFinite(stop)) return { ok: false, reason: 'Indique le stop pour calculer la quantité.' };
+  if (stop === entry) return { ok: false, reason: 'Le stop est égal à l’entrée : impossible de calculer.' };
+  if (side === 'long' && stop > entry) return { ok: false, reason: 'En long, le stop doit être sous l’entrée.' };
+  if (side === 'short' && stop < entry) return { ok: false, reason: 'En short, le stop doit être au-dessus de l’entrée.' };
+  if (!(mult > 0) || !isFinite(mult)) return { ok: false, reason: 'Valeur du point invalide.' };
+  const distance = Math.abs(entry - stop);
+  const qty = floorQty(risk / (distance * mult), whole);
+  if (qty <= 0) {
+    return { ok: false, reason: whole
+      ? 'Risque trop petit pour ce stop : moins d’une unité. Rapproche le stop ou augmente le risque dans Réglages.'
+      : 'Risque trop petit pour ce stop.' };
+  }
+  return { ok: true, qty, risk: qty * distance * mult, distance };
+}
