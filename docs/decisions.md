@@ -9,6 +9,7 @@ Reconstitué le 29 nov. 2026 à partir du code et de l'historique : à compléte
 - 25 nov. 2026 — Saisie rapide d'un trade en une ligne, détail du trade (captures, raisons, émotions, erreurs, respect du plan), leçons liées aux trades, statistiques complètes.
 - 25 nov. 2026 — Frais en pourcentage ; valeur du point et frais retenus par symbole, avec préréglages pour les futures.
 - 25 nov. 2026 — Symboles classés par catégorie (crypto, actions, indices, futures, autre) ; saisie mobile au clavier.
+- 30 nov. 2026 — Setups : bibliothèque gérée dans Réglages (description, renommer, fusionner, archiver), choix en puces à la saisie et R moyen + espérance par setup (option A), pour supprimer les doublons et les fautes qui faussaient les stats ; la checklist de critères par setup (option B) pourra venir plus tard par-dessus.
 
 ## Design
 - 25 nov. 2026 — Après une refonte « terminal premium », choix final d'un thème sobre et stoïque : graphite, ivoire, titres en serif, sans dégradés, sans néons ni esthétique « crypto ».

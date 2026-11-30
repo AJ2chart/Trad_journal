@@ -44,7 +44,12 @@ export interface Group {
   wins: number;
   pnl: number;
   winRate: number;
+  /** P&L moyen par trade (espérance en devise) */
   avg: number;
+  /** R moyen sur les trades du groupe qui ont un stop (null si aucun) */
+  avgR: number | null;
+  /** Nombre de trades du groupe qui comptent dans le R moyen */
+  rCount: number;
 }
 
 export interface Stats {
@@ -87,18 +92,20 @@ export interface Stats {
 const WEEKDAYS = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
 
 function groupBy(rows: { trade: Trade; pnl: number }[], keys: (t: Trade) => string[]): Group[] {
-  const map = new Map<string, Group>();
+  const map = new Map<string, { key: string; count: number; wins: number; pnl: number; rSum: number; rCount: number }>();
   for (const r of rows) {
     for (const key of keys(r.trade)) {
-      const g = map.get(key) ?? { key, count: 0, wins: 0, pnl: 0, winRate: 0, avg: 0 };
+      const g = map.get(key) ?? { key, count: 0, wins: 0, pnl: 0, rSum: 0, rCount: 0 };
       g.count++;
       if (r.pnl > 0) g.wins++;
       g.pnl += r.pnl;
+      const rr = tradeR(r.trade);
+      if (rr != null) { g.rSum += rr; g.rCount++; }
       map.set(key, g);
     }
   }
   return [...map.values()]
-    .map((g) => ({ ...g, winRate: g.wins / g.count, avg: g.pnl / g.count }))
+    .map(({ rSum, ...g }) => ({ ...g, winRate: g.wins / g.count, avg: g.pnl / g.count, avgR: g.rCount ? rSum / g.rCount : null }))
     .sort((a, b) => b.pnl - a.pnl);
 }
 

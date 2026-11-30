@@ -5,6 +5,7 @@ import { parseNum, useSettings } from '../format';
 import { toast } from '../components/ui';
 import Icon from '../components/Icon';
 import { FUTURES_PRESETS, deleteInstrument, saveInstrument, useInstruments, type Instrument } from '../instruments';
+import SetupsSection from '../components/SetupsSection';
 import { CATEGORIES, categoryOf, type Category } from '../catalog';
 
 function download(blob: Blob, name: string) {
@@ -103,6 +104,8 @@ export default function SettingsPage() {
         <p className="muted small">Valeur du point : 1 pour les actions et la crypto. Pour un future (ex. 5 € par point sur le mini-DAX), indique 5. Frais en % : appliqués au montant échangé à l’entrée et à la sortie (ex. 0,1 % sur Binance en taker). Le P&amp;L = (sortie − entrée) × quantité × valeur du point − frais.</p>
         <button className="btn primary" onClick={save}>Enregistrer</button>
       </section>
+
+      <SetupsSection />
 
       <InstrumentsSection currency={settings.currency} />
 

@@ -28,7 +28,7 @@ Journal de trading en PWA (React + TypeScript), hors ligne, données stockées l
 - Dexie 4 + `dexie-react-hooks` (`useLiveQuery`) pour IndexedDB.
 - `vite-plugin-pwa` (service worker `autoUpdate`, manifeste dans `vite.config.ts`).
 - Polices auto-hébergées via Fontsource : Inter (texte), Instrument Serif (titres), JetBrains Mono (chiffres).
-- Tests : Vitest, environnement `node`.
+- Tests : Vitest, environnement `node` (`src/*.test.ts` et `tests/*.test.ts`). Contrôle navigateur Playwright dans `tests/e2e/` (voir README), lancé à la main lors d'un Contrôle béton.
 
 ## Commandes
 
@@ -50,9 +50,10 @@ Avant de proposer un commit : `npm test` et `npm run build` (le build fait la v�
 - `src/db.ts` : base Dexie `trad-journal` (tables `trades`, `images`, `lessons`, `kv`), réglages, sauvegarde/import JSON.
 - `src/calc.ts` : P&L, frais, risque, R et statistiques (testé dans `calc.test.ts`).
 - `src/catalog.ts` : catalogue de symboles par catégorie (crypto, actions, indices, futures, autre) (testé dans `catalog.test.ts`).
+- `src/setups.ts` : bibliothèque de setups, logique pure (doublons, renommer/fusionner, orthographe à la saisie), testée dans `tests/setups.test.ts` ; `src/setupStore.ts` : lecture/écriture en base (clé `kv` `setups`) et hook `useSetupLibrary`.
 - `src/instruments.ts` : préréglages futures (valeur du point) et paramètres par symbole.
 - `src/format.ts` : formatage fr-FR (montants, R, dates), `parseNum` (accepte la virgule), `useSettings`.
-- `src/components/` : `QuickAdd.tsx` (saisie rapide d'un trade, variantes `bar` et `sheet`), `SymbolPicker.tsx` (choix du symbole), `Charts.tsx`, `Calendar.tsx`, `ImageGallery.tsx`, `Icon.tsx`, `ui.tsx` (petits composants partagés, toasts).
+- `src/components/` : `QuickAdd.tsx` (saisie rapide d'un trade, variantes `bar` et `sheet`), `SymbolPicker.tsx` (choix du symbole), `SetupChips.tsx` (puces de setup), `SetupsSection.tsx` (Réglages › Mes setups), `Charts.tsx`, `Calendar.tsx`, `ImageGallery.tsx`, `Icon.tsx`, `ui.tsx` (petits composants partagés, toasts).
 - `src/pages/` : `Journal`, `TradeDetail`, `Stats`, `Lessons`, `Settings`.
 - `src/styles.css` : feuille de style unique, variables dans `:root`, points de rupture à 1240, 1080 et 720 px.
 

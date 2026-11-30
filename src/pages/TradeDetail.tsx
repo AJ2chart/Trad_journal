@@ -10,6 +10,9 @@ import { saveInstrument, useInstruments } from '../instruments';
 import Icon from '../components/Icon';
 import { SidePill, SymbolBadge } from '../components/ui';
 import SymbolPicker from '../components/SymbolPicker';
+import SetupChips from '../components/SetupChips';
+import { useSetupLibrary } from '../setupStore';
+import { activeSetups, canonicalSetup } from '../setups';
 
 const dateFmt = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const prettyDate = (d: string) => {
@@ -36,6 +39,8 @@ export default function TradeDetail() {
 function Editor({ initial }: { initial: Trade }) {
   const settings = useSettings();
   const instruments = useInstruments();
+  const library = useSetupLibrary();
+  const setupNames = useMemo(() => activeSetups(library), [library]);
   const navigate = useNavigate();
   const [t, setT] = useState<Trade>(initial);
   const pending = useRef<Partial<Trade>>({});
@@ -174,6 +179,18 @@ function Editor({ initial }: { initial: Trade }) {
 
           <section className="card">
             <h2><Icon name="target" size={17} /> Exécution</h2>
+            <div className="field setup-field">
+              <span>Setup</span>
+              <SetupChips names={setupNames} value={t.setup ?? ''} onPick={(v) => patch({ setup: v || undefined }, true)} />
+              <input className="setup-input" aria-label="Setup" placeholder="Autre setup…" list="td-setups" value={t.setup ?? ''} autoComplete="off"
+                onChange={(e) => patch({ setup: e.target.value || undefined })}
+                onBlur={(e) => {
+                  // Reprend l'orthographe d'un setup existant (« breakout » → « Breakout »).
+                  const v = canonicalSetup(e.target.value, library.map((x) => x.name));
+                  if (v !== (t.setup ?? undefined)) patch({ setup: v }, true);
+                }} />
+              <datalist id="td-setups">{setupNames.map((n) => <option key={n} value={n} />)}</datalist>
+            </div>
             <div className="fields">
               <div className="field"><span>Symbole</span><SymbolPicker value={t.symbol} onChange={(v) => patch({ symbol: v })} /></div>
               <Field label="Sens">
@@ -190,7 +207,7 @@ function Editor({ initial }: { initial: Trade }) {
               <NumField label="Sortie" value={t.exit} onChange={(v) => patch({ exit: v })} placeholder="ouvert" />
               <NumField label="Stop" value={t.stop} onChange={(v) => patch({ stop: v })} />
               <NumField label="Objectif" value={t.target} onChange={(v) => patch({ target: v })} />
-              <Field label="Setup"><input value={t.setup ?? ''} onChange={(e) => patch({ setup: e.target.value || undefined })} /></Field>
+
               <NumField label={`Frais fixes (${settings.currency})`} value={t.fees} onChange={(v) => patch({ fees: v ?? undefined })} />
               <NumField label="Frais (%)" value={t.feePct} onChange={(v) => patch({ feePct: v ?? undefined })} placeholder="ex. 0,1" />
               <NumField label="Valeur du point" value={t.multiplier ?? 1} onChange={(v) => {
