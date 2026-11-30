@@ -9,8 +9,10 @@ permissions:
   pages: write
   id-token: write
 
+# Un groupe par branche : un push sur une branche de travail n'annule plus
+# le déploiement de main ; seuls les runs d'une même branche s'annulent entre eux.
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
