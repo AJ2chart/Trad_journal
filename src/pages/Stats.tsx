@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Link } from 'react-router-dom';
 import { db } from '../db';
 import { computeStats, type Group } from '../calc';
-import { fmtDate, fmtMoney, fmtPct, fmtR, pnlClass, today, useSettings } from '../format';
+import { fmtDate, fmtMoney, fmtPct, fmtR, plural, pnlClass, today, useSettings } from '../format';
 import { EquityChart, PnlBars } from '../components/Charts';
 import Calendar from '../components/Calendar';
 import Icon, { type IconName } from '../components/Icon';
@@ -72,13 +72,13 @@ export default function Stats() {
             <div className="sh-main">
               <span className="eyebrow">P&amp;L net</span>
               <strong className={`sh-pnl mono ${pnlClass(s.netPnl)}`}><CountUp value={s.netPnl} format={money} /></strong>
-              <span className="muted small">{s.closed} trades clôturés{s.open ? ` · ${s.open} ouverts` : ''}</span>
+              <span className="muted small">{plural(s.closed, 'trade')} clôturé{s.closed >= 2 ? 's' : ''}{s.open ? ` · ${s.open} ouvert${s.open >= 2 ? 's' : ''}` : ''}</span>
             </div>
             <div className="sh-ring">
               <Ring value={s.winRate} size={104} label={<><strong className="mono">{Math.round(s.winRate * 100)}%</strong><span>réussite</span></>} />
               <div className="sh-split">
-                <span><i className="dot gain" />{s.wins} gagnants</span>
-                <span><i className="dot loss" />{s.losses} perdants</span>
+                <span><i className="dot gain" />{plural(s.wins, 'gagnant')}</span>
+                <span><i className="dot loss" />{plural(s.losses, 'perdant')}</span>
                 {s.breakeven > 0 && <span><i className="dot" />{s.breakeven} nuls</span>}
               </div>
             </div>
@@ -88,7 +88,7 @@ export default function Stats() {
             <Kpi icon="zap" label="Profit factor" value={s.profitFactor == null ? '—' : s.profitFactor === Infinity ? '∞' : s.profitFactor.toFixed(2).replace('.', ',')} sub="gains bruts / pertes brutes" />
             <Kpi icon="target" label="Espérance par trade" value={money(s.expectancy)} cls={pnlClass(s.expectancy)} sub={s.avgR == null ? 'renseigne le stop pour le R' : `R moyen ${fmtR(s.avgR)} (${s.rCount} trades)`} />
             <Kpi icon="sparkle" label="Gain moyen / perte moyenne" value={s.payoff == null ? '—' : s.payoff.toFixed(2).replace('.', ',')} sub={`${money(s.avgWin)} / ${money(s.avgLoss)}`} />
-            <Kpi icon="shield" label="Drawdown max" value={s.maxDrawdown ? money(-s.maxDrawdown) : '0'} cls={s.maxDrawdown ? 'loss' : ''} sub={`Séries max : ${s.maxWinStreak} gagnants · ${s.maxLossStreak} perdants`} />
+            <Kpi icon="shield" label="Drawdown max" value={s.maxDrawdown ? money(-s.maxDrawdown) : '0'} cls={s.maxDrawdown ? 'loss' : ''} sub={`Séries max : ${plural(s.maxWinStreak, 'gagnant')} · ${plural(s.maxLossStreak, 'perdant')}`} />
           </div>
 
           <section className="card">

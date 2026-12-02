@@ -4,6 +4,7 @@ import { db } from '../db';
 import { CATALOG, CATEGORIES, categoryOf, labelOf, type Category } from '../catalog';
 import { useInstruments } from '../instruments';
 import { SymbolBadge } from './ui';
+import { numText } from '../format';
 
 interface Item { symbol: string; label?: string; category: Category; recent?: boolean }
 type Tab = 'recent' | Category | 'all';
@@ -126,7 +127,7 @@ const SymbolPicker = forwardRef<HTMLInputElement, Props>(function SymbolPicker(
                 <SymbolBadge symbol={o.symbol} size={30} />
                 <span className="sympick-name"><strong>{o.symbol}</strong>{o.label && <small>{o.label}</small>}</span>
                 <span className="sympick-cat">{CATEGORIES.find((c) => c.id === o.category)?.label}</span>
-                {instruments[o.symbol]?.multiplier && instruments[o.symbol].multiplier !== 1 && <span className="sympick-mult mono">×{String(instruments[o.symbol].multiplier).replace('.', ',')}</span>}
+                {instruments[o.symbol]?.multiplier && instruments[o.symbol].multiplier !== 1 && <span className="sympick-mult mono">×{numText(instruments[o.symbol].multiplier)}</span>}
               </button>
             ))}
           </div>

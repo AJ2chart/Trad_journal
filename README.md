@@ -36,6 +36,8 @@ node tests/e2e/setups.e2e.cjs           # 0 alerte attendue
 LENT=1 node tests/e2e/setups.e2e.cjs    # même contrôle, processeur ralenti ×6
 node tests/e2e/clavier.e2e.cjs          # clavier mobile
 node tests/e2e/taille.e2e.cjs           # calcul de la quantité depuis le risque
+node tests/e2e/nombres.e2e.cjs          # saisies illisibles refusées, ancienne sauvegarde, CSV, montants en milliards
+LENT=1 node tests/e2e/nombres.e2e.cjs   # même contrôle, processeur ralenti ×6
 ```
 
 Le build (`dist/`) est un site statique : il peut être hébergé n'importe où (GitHub Pages, Netlify, Vercel…) puis installé depuis le navigateur (« Ajouter à l'écran d'accueil »).

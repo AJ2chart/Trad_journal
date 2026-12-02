@@ -1,6 +1,6 @@
 import { useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { db, uid } from '../db';
-import { fmtMoney, fmtNum, parseNum, today, useSettings } from '../format';
+import { badNum, fmtMoney, fmtNum, numText, parseNum, today, useSettings } from '../format';
 import { positionSize, riskBudget } from '../calc';
 import { defaultsFor, saveInstrument, useInstruments } from '../instruments';
 import { categoryOf, categoryLabel, qtyUnit } from '../catalog';
@@ -58,7 +58,7 @@ export default function QuickAdd({ variant = 'bar', onDone, autoFocus }: { varia
     showMsg();
     if (!r.ok) { setNote(''); setError(r.reason); return; }
     setError('');
-    setF((p) => ({ ...p, qty: String(r.qty).replace('.', ',') }));
+    setF((p) => ({ ...p, qty: numText(r.qty) }));
     setNote(`Quantité calculée : ${fmtNum(r.qty)} ${unit.unit(r.qty)}, perte au stop ${fmtMoney(r.risk, settings.currency, false)} (risque réglé ${fmtMoney(budget!, settings.currency, false)}).`);
   }
   const focusNext = (k: Key) => {
@@ -70,6 +70,7 @@ export default function QuickAdd({ variant = 'bar', onDone, autoFocus }: { varia
     ref: (el: HTMLInputElement | null) => { refs.current[k] = el; },
     value: f[k],
     onChange: set(k),
+    'aria-invalid': (k !== 'symbol' && k !== 'setup' && badNum(f[k])) || undefined,
     enterKeyHint: (stepMode ? (k === 'setup' ? 'done' : 'next') : 'enter') as React.InputHTMLAttributes<HTMLInputElement>['enterKeyHint'],
     onKeyDown: stepMode ? (e: React.KeyboardEvent<HTMLInputElement>) => {
       if (e.key === 'Enter') { e.preventDefault(); focusNext(k); }
@@ -86,6 +87,9 @@ export default function QuickAdd({ variant = 'bar', onDone, autoFocus }: { varia
       refs.current.qty?.focus(); return;
     }
     if (entry == null) { setError('Prix d’entrée invalide'); refs.current.entry?.focus(); return; }
+    // Une sortie ou un stop illisible ne doit pas donner en silence un trade « ouvert » ou sans stop.
+    if (badNum(f.exit)) { setError('Prix de sortie invalide (laisse vide si le trade est encore ouvert)'); refs.current.exit?.focus(); return; }
+    if (badNum(f.stop)) { setError('Stop invalide (laisse vide s’il n’y en a pas)'); refs.current.stop?.focus(); return; }
     const symbol = f.symbol.trim().toUpperCase();
     const def = defaultsFor(symbol, instruments, settings);
     const now = Date.now();
@@ -160,9 +164,9 @@ export default function QuickAdd({ variant = 'bar', onDone, autoFocus }: { varia
         <p ref={msgRef} className={error ? 'quick-msg error' : 'quick-msg'} role={error ? 'alert' : undefined}>
           {error || note || <>
             <em className="cat-tag">{categoryLabel(cat!)}</em>
-            {d!.label ? `${d!.label} · ` : ''}point ×{String(d!.multiplier).replace('.', ',')}
-            {d!.fees > 0 && ` · frais ${String(d!.fees).replace('.', ',')} ${settings.currency}`}
-            {d!.feePct > 0 && ` · frais ${String(d!.feePct).replace('.', ',')} %`}
+            {d!.label ? `${d!.label} · ` : ''}point ×{numText(d!.multiplier)}
+            {d!.fees > 0 && ` · frais ${numText(d!.fees)} ${settings.currency}`}
+            {d!.feePct > 0 && ` · frais ${numText(d!.feePct)} %`}
             {budget != null && ` · risque ${fmtMoney(budget, settings.currency, false)}`}
           </>}
         </p>

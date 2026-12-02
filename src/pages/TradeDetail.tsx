@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { db, deleteTrade, uid, updateTrade } from '../db';
 import { sortChrono, tradeFees, tradePnl, tradeR, tradeRisk } from '../calc';
-import { fmtMoney, fmtNum, fmtR, parseNum, pnlClass, useSettings } from '../format';
+import { fmtMoney, fmtNum, fmtR, numText, parseNum, pnlClass, useSettings } from '../format';
 import { EMOTIONS, MISTAKES, type Trade } from '../types';
 import ImageGallery from '../components/ImageGallery';
 import { saveInstrument, useInstruments } from '../instruments';
@@ -204,22 +204,22 @@ function Editor({ initial }: { initial: Trade }) {
               </Field>
               <Field label="Date"><input type="date" value={t.date} onChange={(e) => patch({ date: e.target.value })} /></Field>
               <Field label="Heure"><input type="time" value={t.time ?? ''} onChange={(e) => patch({ time: e.target.value || undefined })} /></Field>
-              <NumField label={qtyLabel} value={t.qty} onChange={(v) => v != null && patch({ qty: v })} />
-              <NumField label="Entrée" value={t.entry} onChange={(v) => v != null && patch({ entry: v })} />
+              <NumField label={qtyLabel} value={t.qty} required positive onChange={(v) => v != null && patch({ qty: v })} />
+              <NumField label="Entrée" value={t.entry} required onChange={(v) => v != null && patch({ entry: v })} />
               <NumField label="Sortie" value={t.exit} onChange={(v) => patch({ exit: v })} placeholder="ouvert" />
               <NumField label="Stop" value={t.stop} onChange={(v) => patch({ stop: v })} />
               <NumField label="Objectif" value={t.target} onChange={(v) => patch({ target: v })} />
 
               <NumField label={`Frais fixes (${settings.currency})`} value={t.fees} onChange={(v) => patch({ fees: v ?? undefined })} />
               <NumField label="Frais (%)" value={t.feePct} onChange={(v) => patch({ feePct: v ?? undefined })} placeholder="ex. 0,1" />
-              <NumField label="Valeur du point" value={t.multiplier ?? 1} onChange={(v) => {
+              <NumField label="Valeur du point" value={t.multiplier ?? 1} required positive onChange={(v) => {
                 patch({ multiplier: v ?? undefined });
                 // Retenu pour les prochains trades sur ce symbole.
                 if (v != null && v > 0 && t.symbol) void saveInstrument(t.symbol, { multiplier: v });
               }} />
             </div>
             <p className="muted small">Quantité : nombre d’actions, de contrats ou de pièces (ex. 0,05 pour 0,05 BTC), jamais le montant investi. Le P&amp;L = (sortie − entrée) × quantité × valeur du point − frais.</p>
-            {instruments[t.symbol] && <p className="muted small">Valeur du point retenue pour {t.symbol} : ×{String(instruments[t.symbol].multiplier).replace('.', ',')}. Modifiable dans Réglages → Instruments.</p>}
+            {instruments[t.symbol] && <p className="muted small">Valeur du point retenue pour {t.symbol} : ×{numText(instruments[t.symbol].multiplier)}. Modifiable dans Réglages → Instruments.</p>}
           </section>
         </div>
       </div>
@@ -235,17 +235,41 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   return <label className="field"><span>{label}</span>{children}</label>;
 }
 
-function NumField({ label, value, onChange, placeholder }: { label: string; value: number | null | undefined; onChange: (v: number | null) => void; placeholder?: string }) {
-  const [text, setText] = useState(value == null ? '' : String(value).replace('.', ','));
+/**
+ * Champ numérique de la fiche. Une saisie illisible (« 1.234,56 ») ou hors limites (quantité à 0…)
+ * n'est jamais enregistrée : le champ passe en rouge avec un message, l'ancienne valeur reste en base.
+ * `required` : le champ ne peut pas être vidé. `positive` : strictement plus grand que 0.
+ */
+function NumField({ label, value, onChange, placeholder, required, positive }: {
+  label: string; value: number | null | undefined; onChange: (v: number | null) => void; placeholder?: string; required?: boolean; positive?: boolean;
+}) {
+  const [text, setText] = useState(value == null ? '' : numText(value));
+  const v = parseNum(text);
+  const empty = text.trim() === '';
+  const err = empty
+    ? (required ? 'Obligatoire : non enregistré' : '')
+    : v == null ? 'Nombre illisible : non enregistré'
+    : positive && v <= 0 ? 'Doit être plus grand que 0 : non enregistré' : '';
+  const id = useId();
+  const errRef = useRef<HTMLElement>(null);
+  // Téléphone : le message apparaît sous le champ, souvent sous le clavier ; on le fait remonter dans la zone visible.
+  useEffect(() => {
+    if (err && errRef.current?.previousElementSibling === document.activeElement) errRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [err]);
+  // Le message d'erreur est hors du libellé : il ne doit pas changer le nom du champ pour les lecteurs d'écran.
   return (
-    <Field label={label}>
-      <input inputMode="decimal" value={text} placeholder={placeholder}
+    <div className="field"><span id={`${id}-l`}>{label}</span>
+      <input inputMode="decimal" value={text} placeholder={placeholder} aria-invalid={!!err || undefined}
+        aria-labelledby={`${id}-l`} aria-describedby={err ? `${id}-e` : undefined}
         onChange={(e) => {
-          setText(e.target.value);
-          const v = parseNum(e.target.value);
-          if (v != null || e.target.value.trim() === '') onChange(v);
+          const t = e.target.value;
+          setText(t);
+          const n = parseNum(t);
+          if (t.trim() === '') { if (!required) onChange(null); return; }
+          if (n != null && !(positive && n <= 0)) onChange(n);
         }} />
-    </Field>
+      {err && <small ref={errRef} id={`${id}-e`} className="field-err" role="alert">{err}</small>}
+    </div>
   );
 }
 

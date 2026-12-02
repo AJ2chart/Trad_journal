@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { db, exportBackup, importBackup, saveSettings } from '../db';
+import { csvCell } from '../backup';
 import { riskBudget, tradePnl, type RiskMode } from '../calc';
-import { fmtMoney, parseNum, useSettings } from '../format';
+import { badNum, fmtMoney, numText, parseNum, plural, useSettings } from '../format';
 import { toast } from '../components/ui';
 import Icon from '../components/Icon';
 import { FUTURES_PRESETS, deleteInstrument, saveInstrument, useInstruments, type Instrument } from '../instruments';
@@ -16,26 +17,22 @@ function download(blob: Blob, name: string) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-const csvCell = (v: unknown) => {
-  const s = v == null ? '' : String(v);
-  return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-};
 
 export default function SettingsPage() {
   const settings = useSettings();
   const [currency, setCurrency] = useState(settings.currency);
-  const [fees, setFees] = useState(String(settings.defaultFees));
-  const [feePct, setFeePct] = useState(String(settings.defaultFeePct));
-  const [mult, setMult] = useState(String(settings.defaultMultiplier));
+  const [fees, setFees] = useState(numText(settings.defaultFees));
+  const [feePct, setFeePct] = useState(numText(settings.defaultFeePct));
+  const [mult, setMult] = useState(numText(settings.defaultMultiplier));
   const [msg, setMsg] = useState('');
   const [usage, setUsage] = useState('');
   useEffect(() => { if (msg) { toast(msg); setMsg(''); } }, [msg]);
 
   useEffect(() => {
     setCurrency(settings.currency);
-    setFees(String(settings.defaultFees));
-    setFeePct(String(settings.defaultFeePct));
-    setMult(String(settings.defaultMultiplier));
+    setFees(numText(settings.defaultFees));
+    setFeePct(numText(settings.defaultFeePct));
+    setMult(numText(settings.defaultMultiplier));
   }, [settings.currency, settings.defaultFees, settings.defaultFeePct, settings.defaultMultiplier]);
 
   useEffect(() => {
@@ -44,7 +41,13 @@ export default function SettingsPage() {
     });
   }, []);
 
+  // Champs illisibles ou absurdes refusés : une valeur du point à 0 donnait un P&L nul en silence.
+  const prefErr = badNum(fees) || badNum(feePct) ? 'Frais : nombre illisible.'
+    : badNum(mult) || (parseNum(mult) ?? 1) <= 0 ? 'La valeur du point doit être un nombre plus grand que 0.'
+    : (parseNum(fees) ?? 0) < 0 || (parseNum(feePct) ?? 0) < 0 ? 'Les frais ne peuvent pas être négatifs.' : '';
+
   async function save() {
+    if (prefErr) { toast(prefErr); return; }
     await saveSettings({ ...settings, currency: currency.trim() || '€', defaultFees: parseNum(fees) ?? 0, defaultFeePct: parseNum(feePct) ?? 0, defaultMultiplier: parseNum(mult) ?? 1 });
     setMsg('Réglages enregistrés.');
   }
@@ -58,7 +61,7 @@ export default function SettingsPage() {
     const trades = await db.trades.orderBy('date').toArray();
     const cols = ['date', 'time', 'symbol', 'side', 'qty', 'entry', 'exit', 'stop', 'target', 'fees', 'feePct', 'multiplier', 'pnl', 'setup', 'followedPlan', 'rating', 'emotions', 'mistakes', 'reasonEntry', 'reasonExit', 'notes'];
     const lines = trades.map((t) => cols.map((c) => {
-      if (c === 'pnl') return csvCell(tradePnl(t)?.toFixed(2));
+      if (c === 'pnl') { const p = tradePnl(t); return csvCell(p == null ? null : Math.round(p * 100) / 100); }
       const v = (t as unknown as Record<string, unknown>)[c];
       return csvCell(Array.isArray(v) ? v.join(', ') : v);
     }).join(';'));
@@ -72,7 +75,7 @@ export default function SettingsPage() {
     const replace = confirm('Remplacer toutes les données actuelles par cette sauvegarde ?\n\nOK = remplacer · Annuler = fusionner');
     try {
       const r = await importBackup(file, replace ? 'replace' : 'merge');
-      setMsg(`Import terminé : ${r.trades} trades, ${r.lessons} leçons, ${r.images} images.`);
+      setMsg(`Import terminé : ${plural(r.trades, 'trade')}, ${plural(r.lessons, 'leçon')}, ${plural(r.images, 'image')}.`);
     } catch (err) {
       setMsg(`Échec de l’import : ${(err as Error).message}`);
     }
@@ -97,10 +100,11 @@ export default function SettingsPage() {
         <h2><Icon name="settings" size={17} /> Préférences</h2>
         <div className="fields">
           <label className="field"><span>Devise</span><input value={currency} onChange={(e) => setCurrency(e.target.value)} /></label>
-          <label className="field"><span>Frais fixes par trade</span><input inputMode="decimal" value={fees} onChange={(e) => setFees(e.target.value)} /></label>
-          <label className="field"><span>Frais en % (entrée + sortie)</span><input inputMode="decimal" value={feePct} onChange={(e) => setFeePct(e.target.value)} placeholder="ex. 0,1" /></label>
-          <label className="field"><span>Valeur du point par défaut</span><input inputMode="decimal" value={mult} onChange={(e) => setMult(e.target.value)} /></label>
+          <label className="field"><span>Frais fixes par trade</span><input inputMode="decimal" value={fees} onChange={(e) => setFees(e.target.value)} aria-invalid={badNum(fees) || (parseNum(fees) ?? 0) < 0 || undefined} /></label>
+          <label className="field"><span>Frais en % (entrée + sortie)</span><input inputMode="decimal" value={feePct} onChange={(e) => setFeePct(e.target.value)} placeholder="ex. 0,1" aria-invalid={badNum(feePct) || (parseNum(feePct) ?? 0) < 0 || undefined} /></label>
+          <label className="field"><span>Valeur du point par défaut</span><input inputMode="decimal" value={mult} onChange={(e) => setMult(e.target.value)} aria-invalid={badNum(mult) || (parseNum(mult) ?? 1) <= 0 || undefined} /></label>
         </div>
+        {prefErr && <p className="field-err" role="alert">{prefErr}</p>}
         <p className="muted small">Valeur du point : 1 pour les actions et la crypto. Pour un future (ex. 5 € par point sur le mini-DAX), indique 5. Frais en % : appliqués au montant échangé à l’entrée et à la sortie (ex. 0,1 % sur Binance en taker). Le P&amp;L = (sortie − entrée) × quantité × valeur du point − frais.</p>
         <button className="btn primary" onClick={save}>Enregistrer</button>
       </section>
@@ -134,22 +138,25 @@ export default function SettingsPage() {
 function RiskSection() {
   const settings = useSettings();
   const [mode, setMode] = useState<RiskMode>(settings.riskMode ?? 'amount');
-  const [value, setValue] = useState(settings.riskValue ? String(settings.riskValue).replace('.', ',') : '');
-  const [capital, setCapital] = useState(settings.capital ? String(settings.capital).replace('.', ',') : '');
+  const [value, setValue] = useState(settings.riskValue ? numText(settings.riskValue) : '');
+  const [capital, setCapital] = useState(settings.capital ? numText(settings.capital) : '');
 
   useEffect(() => {
     setMode(settings.riskMode ?? 'amount');
-    setValue(settings.riskValue ? String(settings.riskValue).replace('.', ',') : '');
-    setCapital(settings.capital ? String(settings.capital).replace('.', ',') : '');
+    setValue(settings.riskValue ? numText(settings.riskValue) : '');
+    setCapital(settings.capital ? numText(settings.capital) : '');
   }, [settings.riskMode, settings.riskValue, settings.capital]);
 
   const v = parseNum(value);
   const cap = parseNum(capital);
   const budget = riskBudget({ riskMode: mode, riskValue: v ?? 0, capital: cap ?? 0 });
   const invalid = value.trim() !== '' && (v == null || v <= 0 || (mode === 'pct' && v > 100));
+  // Capital illisible (« 1.234,56 ») : refusé au lieu d'être effacé en silence.
+  const capInvalid = mode === 'pct' && capital.trim() !== '' && (cap == null || cap <= 0);
 
   async function save() {
     if (invalid) { toast(mode === 'pct' ? 'Le risque doit être un pourcentage entre 0 et 100.' : 'Le risque doit être un montant positif.'); return; }
+    if (capInvalid) { toast('Le capital doit être un montant positif.'); return; }
     await saveSettings({ ...settings, riskMode: mode, riskValue: v ?? undefined, capital: cap != null && cap > 0 ? cap : undefined });
     toast('Risque par trade enregistré.');
   }
@@ -166,10 +173,11 @@ function RiskSection() {
         <label className="field"><span>{mode === 'pct' ? 'Risque (% du capital)' : `Risque (${settings.currency})`}</span>
           <input inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} placeholder={mode === 'pct' ? 'en %' : 'montant'} aria-invalid={invalid || undefined} /></label>
         {mode === 'pct' && <label className="field"><span>Capital ({settings.currency})</span>
-          <input inputMode="decimal" value={capital} onChange={(e) => setCapital(e.target.value)} placeholder="montant du compte" /></label>}
+          <input inputMode="decimal" value={capital} onChange={(e) => setCapital(e.target.value)} placeholder="montant du compte" aria-invalid={capInvalid || undefined} /></label>}
       </div>
       <p className="muted small risk-sum">{invalid
         ? (mode === 'pct' ? 'Indique un pourcentage entre 0 et 100.' : 'Indique un montant positif.')
+        : capInvalid ? 'Indique un capital positif (ex. 25 000 ou 25000,50).'
         : budget != null
           ? <>Risque par trade : <strong className="mono">{fmtMoney(budget, settings.currency, false)}</strong></>
           : mode === 'pct' ? 'Indique ton capital et un pourcentage.' : 'Pas encore réglé : la calculette te le rappellera.'}</p>
@@ -186,7 +194,8 @@ function InstrumentsSection({ currency }: { currency: string }) {
 
   async function add() {
     const m = parseNum(mult);
-    if (!sym.trim() || m == null || m <= 0) return;
+    if (!sym.trim()) { toast('Indique un symbole.'); return; }
+    if (m == null || m <= 0) { toast('La valeur du point doit être un nombre plus grand que 0.'); return; }
     await saveInstrument(sym, { multiplier: m });
     setSym(''); setMult('');
   }
@@ -219,7 +228,7 @@ function InstrumentsSection({ currency }: { currency: string }) {
         {FUTURES_PRESETS.map((p) => (
           <button key={p.symbol} className={instruments[p.symbol] ? 'chip on' : 'chip'} title={`${p.label} : ${p.multiplier} ${p.currency} par point`}
             onClick={() => instruments[p.symbol] ? deleteInstrument(p.symbol) : saveInstrument(p.symbol, { multiplier: p.multiplier, label: p.label, category: 'futures' })}>
-            {p.symbol} <span className="muted">×{String(p.multiplier).replace('.', ',')} {p.currency}</span>
+            {p.symbol} <span className="muted">×{numText(p.multiplier)} {p.currency}</span>
           </button>
         ))}
       </div>
@@ -233,11 +242,14 @@ function InstrumentsSection({ currency }: { currency: string }) {
 
 function InstrumentRow({ symbol, inst }: { symbol: string; inst: Instrument }) {
   const num = (k: 'multiplier' | 'fees' | 'feePct') => ({
-    defaultValue: inst[k] == null ? '' : String(inst[k]).replace('.', ','),
+    defaultValue: inst[k] == null ? '' : numText(inst[k]),
     inputMode: 'decimal' as const,
     onBlur: (e: React.FocusEvent<HTMLInputElement>) => {
       const v = parseNum(e.target.value);
-      if (k === 'multiplier' && (v == null || v <= 0)) return;
+      // Saisie illisible ou valeur du point ≤ 0 : rien n'est enregistré (avant, des frais illisibles étaient effacés).
+      const bad = badNum(e.target.value) || (k === 'multiplier' && (v == null || v <= 0)) || (v != null && v < 0);
+      if (bad) { e.target.setAttribute('aria-invalid', 'true'); toast(`${symbol} : nombre invalide, non enregistré.`); return; }
+      e.target.removeAttribute('aria-invalid');
       void saveInstrument(symbol, { [k]: v ?? undefined });
     },
   });
