@@ -150,7 +150,7 @@ export default function Journal() {
                         onClick={() => navigate(`/trade/${t.id}`)} onKeyDown={(e) => e.key === 'Enter' && navigate(`/trade/${t.id}`)}>
                         <SymbolBadge symbol={t.symbol} />
                         <div className="trow-main">
-                          <strong>{t.symbol}</strong>
+                          <strong title={t.symbol}>{t.symbol}</strong>
                           <span className="trow-sub">
                             {t.time && <>{t.time} · </>}{t.setup ?? <em>sans setup</em>}
                           </span>

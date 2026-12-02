@@ -1,0 +1,10 @@
+{"app":"trad-journal","version":1,"exportedAt":"2026-11-25T18:00:00.000Z",
+ "settings":{"currency":"€","defaultFees":0,"defaultMultiplier":1},
+ "trades":[
+  {"id":"a","date":"2026-11-20","time":"09:31","symbol":"AAPL","side":"long","qty":2500,"entry":1000,"exit":1500,"stop":900,"fees":12.5,"setup":"Breakout","emotions":["Calme"],"mistakes":[],"followedPlan":true,"rating":4,"createdAt":1763625060000,"updatedAt":1763625060000},
+  {"id":"b","date":"2026-11-21","symbol":"ES","side":"short","qty":3,"entry":4500,"exit":4510,"stop":4520,"multiplier":50,"setup":"Pull  back","createdAt":1763711460000,"updatedAt":1763711460000},
+  {"id":"c","date":"2026-11-22","symbol":"BTCUSDT","side":"long","qty":0.5,"entry":61000,"exit":64000,"createdAt":1763797860000,"updatedAt":1763797860000},
+  {"id":"d","date":"2026-11-24","symbol":"TRÈSLONGNOMDESYMBOLEPOURTESTERLESDÉBORDEMENTSUSDT","side":"long","qty":1234567,"entry":0.0123,"exit":null,"createdAt":1763970660000,"updatedAt":1763970660000}
+ ],
+ "lessons":[{"id":"L1","title":"Attendre la clôture","content":"","tradeIds":["a"],"createdAt":1763625060000,"updatedAt":1763625060000}],
+ "images":[{"id":"i1","tradeId":"a","caption":"entrée","createdAt":1763625060000,"data":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg=="}]}

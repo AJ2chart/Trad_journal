@@ -1,5 +1,6 @@
 import Dexie, { type Table } from 'dexie';
 import { mergeDefs, type SetupDef } from './setups';
+import { importedSettings } from './backup';
 import { DEFAULT_SETTINGS, type Lesson, type Settings, type Trade, type TradeImage } from './types';
 
 class JournalDB extends Dexie {
@@ -101,7 +102,8 @@ export async function importBackup(file: File, mode: 'merge' | 'replace') {
     await db.trades.bulkPut(data.trades ?? []);
     await db.lessons.bulkPut(data.lessons ?? []);
     await db.images.bulkPut(images);
-    if (data.settings) await db.kv.put({ key: 'settings', value: data.settings });
+    const settings = importedSettings(((await db.kv.get('settings'))?.value as Partial<Settings>) ?? {}, data.settings, mode);
+    if (settings) await db.kv.put({ key: 'settings', value: settings });
     if (data.instruments) {
       const cur = mode === 'merge' ? ((await db.kv.get('instruments'))?.value ?? {}) : {};
       await db.kv.put({ key: 'instruments', value: { ...(cur as object), ...data.instruments } });

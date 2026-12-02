@@ -49,11 +49,12 @@ Avant de proposer un commit : `npm test` et `npm run build` (le build fait la v�
 - `src/App.tsx` : coque, navigation (Journal, Stats, Leçons, Réglages) et routes.
 - `src/types.ts` : types `Trade`, `Lesson`, `TradeImage`, `Settings` et `DEFAULT_SETTINGS`.
 - `src/db.ts` : base Dexie `trad-journal` (tables `trades`, `images`, `lessons`, `kv`), réglages, sauvegarde/import JSON.
+- `src/backup.ts` : fonctions pures de la sauvegarde (réglages à l'import, cellule CSV à virgule décimale), testées dans `tests/backup.test.ts` avec une vraie sauvegarde du 25/11 (`tests/fixtures/`).
 - `src/calc.ts` : P&L, frais, risque, R et statistiques (testé dans `calc.test.ts`).
 - `src/catalog.ts` : catalogue de symboles par catégorie (crypto, actions, indices, futures, autre) (testé dans `catalog.test.ts`).
 - `src/setups.ts` : bibliothèque de setups, logique pure (doublons, renommer/fusionner, orthographe à la saisie), testée dans `tests/setups.test.ts` ; `src/setupStore.ts` : lecture/écriture en base (clé `kv` `setups`) et hook `useSetupLibrary`.
 - `src/instruments.ts` : préréglages futures (valeur du point) et paramètres par symbole.
-- `src/format.ts` : formatage fr-FR (montants, R, dates), `parseNum` (accepte la virgule), `useSettings`.
+- `src/format.ts` : formatage fr-FR (montants, R, dates, `plural`), `parseNum` (strict : accepte la virgule et les espaces, refuse « 1.234,56 » ou « 12abc »), `badNum`, `numText` (nombre → texte de champ, sans écriture scientifique), `useSettings`.
 - `src/components/` : `QuickAdd.tsx` (saisie rapide d'un trade, variantes `bar` et `sheet`), `SymbolPicker.tsx` (choix du symbole), `SetupChips.tsx` (puces de setup), `SetupsSection.tsx` (Réglages › Mes setups), `Charts.tsx`, `Calendar.tsx`, `ImageGallery.tsx`, `Icon.tsx`, `ui.tsx` (petits composants partagés, toasts).
 - `src/pages/` : `Journal`, `TradeDetail`, `Stats`, `Lessons`, `Settings`.
 - `src/styles.css` : feuille de style unique, variables dans `:root`, points de rupture à 1240, 1080 et 720 px.
@@ -61,7 +62,7 @@ Avant de proposer un commit : `npm test` et `npm run build` (le build fait la v�
 ## Conventions
 
 - Composants fonctionnels et hooks ; lecture des données via `useLiveQuery`, écritures via les helpers de `db.ts`.
-- Nombres affichés avec les fonctions de `format.ts` ; saisie numérique via `parseNum`.
+- Nombres affichés avec les fonctions de `format.ts` ; saisie numérique via `parseNum`, valeur initiale d'un champ via `numText`. Une saisie illisible n'est jamais enregistrée en silence : champ en rouge (`aria-invalid`) et message.
 - Toute logique de calcul va dans `calc.ts` avec un test Vitest.
 - Changer le schéma Dexie = ajouter une nouvelle `version(n)` dans `db.ts`, sans modifier les versions existantes (les données des utilisateurs sont locales).
 - Garder le format de sauvegarde JSON compatible avec l'import existant.

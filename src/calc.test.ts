@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeStats, tradePnl, tradeR } from './calc';
+import { computeStats, tradeFees, tradePnl, tradeR, tradeRisk } from './calc';
 import type { Trade } from './types';
 
 let n = 0;
@@ -41,5 +41,49 @@ describe('calculs', () => {
     expect(s.maxDrawdown).toBe(15);
     expect(s.maxLossStreak).toBe(2);
     expect(s.equity.map((e) => e.cum)).toEqual([10, 5, -5, 25]);
+  });
+});
+
+describe('Contrôle béton du 02/12 : calculs en millions et regroupements', () => {
+  it('P&L, frais % et valeur du point en millions', () => {
+    // NQ ×20, 100 contrats, +1 000 points, 0,01 % de frais sur (20 000 + 21 000) × 100 × 20
+    const t = T({ symbol: 'NQ', qty: 100, entry: 20_000, exit: 21_000, multiplier: 20, feePct: 0.01, fees: 250 });
+    expect(tradeFees(t)).toBeCloseTo(250 + 8_200, 6);
+    expect(tradePnl(t)).toBeCloseTo(2_000_000 - 8_450, 6);
+    expect(tradeRisk({ ...t, stop: 19_900 })).toBe(200_000);
+    expect(tradeR({ ...t, stop: 19_900 })).toBeCloseTo((2_000_000 - 8_450) / 200_000, 10);
+  });
+  it('trade ouvert : frais d’entrée seulement, pas de P&L ni de R', () => {
+    const t = T({ exit: null, qty: 1_000_000, entry: 2, feePct: 0.1, stop: 1 });
+    expect(tradeFees(t)).toBeCloseTo(2_000, 6);
+    expect(tradePnl(t)).toBeNull();
+    expect(tradeR(t)).toBeNull();
+  });
+  it('short en millions avec frais fixes', () => {
+    expect(tradePnl(T({ side: 'short', qty: 1_500_000, entry: 10, exit: 9, fees: 1_000 }))).toBe(1_499_000);
+  });
+  it('bug : « Pull  back » (deux espaces) et « Pull back » forment un seul setup dans les stats', () => {
+    const s = computeStats([
+      T({ setup: 'Pull back', exit: 120, stop: 90 }),   // +2 R
+      T({ setup: ' Pull  back ', exit: 90, stop: 90 }), // −1 R
+      T({ setup: '   ', exit: 110 }),
+    ]);
+    expect(s.bySetup.map((g) => g.key).sort()).toEqual(['Pull back', 'Sans setup']);
+    const g = s.bySetup.find((x) => x.key === 'Pull back')!;
+    expect(g.count).toBe(2);
+    expect(g.avgR).toBeCloseTo(0.5, 10);
+    expect(g.rCount).toBe(2);
+  });
+  it('symboles : espaces et casse ignorés dans les stats par symbole', () => {
+    const s = computeStats([T({ symbol: 'es' }), T({ symbol: 'ES ' })]);
+    expect(s.bySymbol.map((g) => g.key)).toEqual(['ES']);
+  });
+  it('aucun trade, ou que des trades ouverts : pas de NaN', () => {
+    for (const list of [[], [T({ exit: null })]]) {
+      const s = computeStats(list);
+      for (const v of [s.winRate, s.netPnl, s.expectancy, s.avgWin, s.avgLoss, s.maxDrawdown, s.totalFees]) expect(Number.isNaN(v)).toBe(false);
+      expect(s.avgR).toBeNull();
+      expect(s.profitFactor).toBeNull();
+    }
   });
 });

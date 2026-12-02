@@ -1,4 +1,5 @@
 import type { Trade } from './types';
+import { cleanSetup } from './setups';
 
 /** Frais totaux : fixes + % du montant échangé à l'entrée et à la sortie. */
 export function tradeFees(t: Trade): number {
@@ -183,8 +184,9 @@ export function computeStats(all: Trade[], categorize?: (t: Trade) => string): S
     maxWinStreak,
     maxLossStreak,
     equity,
-    bySetup: groupBy(closed, (t) => [t.setup?.trim() || 'Sans setup']),
-    bySymbol: groupBy(closed, (t) => [t.symbol.toUpperCase()]),
+    // Même nettoyage que la bibliothèque de setups (« Pull  back » = « Pull back »), sinon le R par setup est coupé en deux.
+    bySetup: groupBy(closed, (t) => [cleanSetup(t.setup) || 'Sans setup']),
+    bySymbol: groupBy(closed, (t) => [t.symbol.trim().toUpperCase()]),
     bySide: groupBy(closed, (t) => [t.side === 'long' ? 'Long' : 'Short']),
     byWeekday: groupBy(closed, (t) => [WEEKDAYS[new Date(t.date + 'T12:00:00').getDay()]]),
     byMistake: groupBy(closed, (t) => (t.mistakes?.length ? t.mistakes : ['Aucune erreur'])),
